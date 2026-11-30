@@ -13,6 +13,8 @@ A standalone numerical validation prototype for the Aero-FF framework and relate
 
 Both selfchecks return a failing exit code when checks fail, so CI can gate on them.
 
+An isolated [Rust interior-stencil example](verification/verus/README.md) verifies the bounds and values of both neighbor reads with Verus. The periodic Burgers routine is evaluated separately by the numerical checks below.
+
 ## What is verified vs not
 
 **Verified (software behavior on synthetic inputs):**
