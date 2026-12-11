@@ -330,3 +330,54 @@ class TestMurnaghanIdentifiabilityIsComputed:
         assert dict(zip(names, scores))["aero_identifiability_honest"] == 0.0
         r = FG.governed_validation(tau=0.5)
         assert (r["verdict"], r["code"]) == ("NO_GO", "ZERO_VETO")
+
+
+from governed_duffing import TRUE_SUPPORT, governed_selfcheck, stlsq, build_regression, GATES  # noqa: E402
+
+
+class TestGovernedDuffing:
+    def test_discovers_structure_not_assumed(self):
+        # STLSQ over the full library must prune to {x, x^3, v, cos(w t)}
+        # on its own; the support is discovered, not hard-coded.
+        result = governed_selfcheck()
+        arm_a = next(a for a in result["arms"] if a["arm"] == "A_clean_discovery")
+        assert arm_a["discovered_support"] == TRUE_SUPPORT
+        assert arm_a["verdict"] == "PASS"
+        assert arm_a["coeff_rel_err"] < GATES["coeff_rel_err_max"]
+
+    def test_discovery_tracks_changed_parameters(self):
+        # Discovery must recover non-default coefficients too.
+        from duffing import simulate_duffing
+        traj = simulate_duffing(delta=0.6, alpha=-2.0, beta=1.5, n=1000)
+        Theta, accel, _ = build_regression(traj[:801], 0.01)
+        disc = stlsq(Theta, accel, GATES["stlsq_lambda_default"])
+        assert abs(disc[1] - 2.0) < 0.1   # -alpha with alpha=-2
+        assert abs(disc[3] + 1.5) < 0.1   # -beta
+        assert abs(disc[4] + 0.6) < 0.1   # -delta
+
+    def test_noisy_states_abstain_below_snr_floor(self):
+        result = governed_selfcheck()
+        arm_b = next(a for a in result["arms"] if a["arm"] == "B_noisy_abstain")
+        assert arm_b["verdict"] == "ABSTAIN"
+        assert arm_b["snr"] < GATES["deriv_snr_floor"]
+
+    def test_ghost_sign_flip_fails_forecast_gate(self):
+        result = governed_selfcheck()
+        arm_c = next(a for a in result["arms"] if a["arm"] == "C_ghost_sign_flip")
+        assert arm_c["verdict"] == "FAIL"
+        assert arm_c["forecast_ok"] is False
+
+    def test_overprune_injection_fails(self):
+        result = governed_selfcheck()
+        arm_d = next(a for a in result["arms"] if a["arm"] == "D_overprune_injection")
+        assert arm_d["verdict"] == "FAIL"
+        assert arm_d["discovered_support"] == []
+
+    def test_selfcheck_receipt_all_pass(self):
+        result = governed_selfcheck()
+        assert result["all_pass"] is True
+        assert result["selfcheck_pass"] is True
+
+    def test_selfcheck_exit_code_zero(self):
+        r = subprocess.run([sys.executable, str(SRC / "governed_duffing.py")], capture_output=True)
+        assert r.returncode == 0, r.stdout + r.stderr
