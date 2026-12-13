@@ -4,6 +4,10 @@
 
 > Turn acoustic and fluid hypotheses into traceable, reproducible tests. Software results only — no physical claim is validated here.
 
+## Scope and data boundary
+
+The current verification checks are synthetic-only: they verify software behavior on synthetic inputs. They produce software results only and validate no physical claim. Chad's recordings are not ingested; rights and calibration are unresolved, and no recordings may be ingested into any model until permitted uses are settled in writing.
+
 ## What this is
 
 A standalone numerical validation prototype for the Aero-FF framework and related acoustic/fluid dynamics claims. It currently contains two self-contained solvers with honest, independent checks:
@@ -62,6 +66,15 @@ python src/duffing.py    # exits 0 on pass, 1 on fail
 
 - **Stephen P. Lutar Jr.** (SZL Holdings) — validation framework, governed infrastructure
 - **Paul Guarino** — Aero-FF framework author
+
+## What this is NOT
+
+- No Navier–Stokes or Yang–Mills proof is provided.
+- No device physical claim, exceptional point, or quantum-Hall analogue is validated.
+- No AI performance validation is provided.
+- The Burgers analytic comparison is valid only before wave-breaking at `t < 1/(2π)`.
+- The isolated Verus example verifies the bounds and values of both neighbor reads in an interior stencil; the periodic Burgers routine is evaluated separately by numerical checks.
+- No IMMUNE receipt sealing, NEXUS runtime integration, API endpoint, or x402 monetization is present.
 
 ## License
 
